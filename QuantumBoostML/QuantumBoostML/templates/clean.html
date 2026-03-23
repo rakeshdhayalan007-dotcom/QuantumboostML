@@ -1,0 +1,213 @@
+{% extends "base.html" %}
+{% block title %}Clean Data – QuantumBoostML{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Data Cleaning & Preprocessing</div>
+      <div class="page-subtitle">Configure and apply vectorized cleaning operations</div>
+    </div>
+  </div>
+
+  {% if not has_data %}
+  <div class="card" style="text-align:center;padding:48px">
+    <i class="fas fa-exclamation-circle" style="font-size:40px;color:#f59e0b;margin-bottom:16px"></i>
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#1e3a8a;margin-bottom:8px">No Dataset Uploaded</div>
+    <p style="font-size:13px;color:#64748b;margin-bottom:20px">Please upload a dataset first to proceed with cleaning.</p>
+    <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload Dataset</a>
+  </div>
+  {% else %}
+  <div class="grid grid-2" style="align-items:start">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-sliders-h"></i> Cleaning Configuration</div>
+      <form id="cleanForm">
+        <div style="display:flex;flex-direction:column;gap:14px">
+
+          <div style="padding:14px;border-radius:12px;background:rgba(59,130,246,0.04);border:1px solid rgba(59,130,246,0.12)">
+            <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">
+              <div>
+                <div style="font-size:13px;font-weight:600;color:#1e3a8a">Remove Duplicate Rows</div>
+                <div style="font-size:11px;color:#64748b;margin-top:2px">Drop exact duplicate records from the dataset</div>
+              </div>
+              <div class="toggle-wrap">
+                <input type="checkbox" name="remove_duplicates" id="dup" checked class="toggle-input"/>
+                <label for="dup" class="toggle-label"></label>
+              </div>
+            </label>
+          </div>
+
+          <div style="padding:14px;border-radius:12px;background:rgba(59,130,246,0.04);border:1px solid rgba(59,130,246,0.12)">
+            <div style="font-size:13px;font-weight:600;color:#1e3a8a;margin-bottom:8px">Missing Value Strategy</div>
+            <div style="display:flex;flex-direction:column;gap:6px">
+              {% for val, label, desc in [
+                ('mean','Fill with Mean','Replace missing values with column average'),
+                ('median','Fill with Median','Replace with median – better for skewed data'),
+                ('interpolate','Interpolate','Linear interpolation for time-series data'),
+              ] %}
+              <label style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;border:1.5px solid transparent;transition:all 0.2s" class="radio-opt">
+                <input type="radio" name="fill_method" value="{{ val }}" {% if val=='mean' %}checked{% endif %} style="accent-color:#3b82f6"/>
+                <div>
+                  <div style="font-size:12px;font-weight:600;color:#1e3a8a">{{ label }}</div>
+                  <div style="font-size:10px;color:#94a3b8">{{ desc }}</div>
+                </div>
+              </label>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div style="padding:14px;border-radius:12px;background:rgba(59,130,246,0.04);border:1px solid rgba(59,130,246,0.12)">
+            <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">
+              <div>
+                <div style="font-size:13px;font-weight:600;color:#1e3a8a">Encode Categorical Variables</div>
+                <div style="font-size:11px;color:#64748b;margin-top:2px">Label encode text columns for ML</div>
+              </div>
+              <div class="toggle-wrap">
+                <input type="checkbox" name="encode" id="enc" checked class="toggle-input"/>
+                <label for="enc" class="toggle-label"></label>
+              </div>
+            </label>
+          </div>
+
+          <div style="padding:14px;border-radius:12px;background:rgba(59,130,246,0.04);border:1px solid rgba(59,130,246,0.12)">
+            <label style="display:flex;align-items:center;justify-content:space-between;cursor:pointer">
+              <div>
+                <div style="font-size:13px;font-weight:600;color:#1e3a8a">Normalize Numeric Features</div>
+                <div style="font-size:11px;color:#64748b;margin-top:2px">Min-Max scale to [0, 1] range</div>
+              </div>
+              <div class="toggle-wrap">
+                <input type="checkbox" name="normalize" id="norm" checked class="toggle-input"/>
+                <label for="norm" class="toggle-label"></label>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <button type="button" onclick="runCleaning()" id="cleanBtn" class="btn btn-primary w-full mt-4" style="padding:13px">
+          <i class="fas fa-broom"></i> Run Cleaning Pipeline
+        </button>
+      </form>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <!-- Status -->
+      <div class="card" id="statusCard">
+        <div class="card-title"><i class="fas fa-info-circle"></i> Pipeline Status</div>
+        <div id="statusContent">
+          <div style="text-align:center;padding:24px 0;color:#94a3b8">
+            <i class="fas fa-play-circle" style="font-size:32px;margin-bottom:10px;display:block;opacity:0.4"></i>
+            Configure options and click Run to start cleaning
+          </div>
+        </div>
+      </div>
+
+      <!-- Processing steps -->
+      <div class="card">
+        <div class="card-title"><i class="fas fa-cogs"></i> What Cleaning Does</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          {% for icon, color, step in [
+            ('trash-alt','#ef4444','Remove exact duplicate rows (vectorized)'),
+            ('filter','#f59e0b','Drop columns with >90% missing values'),
+            ('fill','#3b82f6','Fill numeric missing values (mean/median/interpolate)'),
+            ('font','#06b6d4','Fill categorical missing with mode value'),
+            ('tag','#8b5cf6','Label-encode string/categorical columns'),
+            ('chart-line','#22c55e','Min-Max normalize all numeric columns'),
+          ] %}
+          <div style="display:flex;align-items:center;gap:10px;font-size:12px;color:#475569">
+            <i class="fas fa-{{ icon }}" style="color:{{ color }};width:14px;text-align:center"></i>
+            {{ step }}
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card" id="nextCard" style="display:none">
+        <div class="card-title"><i class="fas fa-check-circle" style="color:#22c55e"></i> Cleaning Complete</div>
+        <p style="font-size:12px;color:#475569;margin-bottom:14px">Data has been cleaned and stored in the database. Ready for model training.</p>
+        <a href="{{ url_for('train') }}" class="btn btn-success w-full">
+          <i class="fas fa-brain"></i> Train AI Model
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+<style>
+.toggle-wrap{position:relative;width:44px;height:24px;flex-shrink:0}
+.toggle-input{position:absolute;opacity:0;width:0;height:0}
+.toggle-label{
+  position:absolute;inset:0;border-radius:12px;cursor:pointer;
+  background:#e2e8f0;transition:background 0.2s;
+}
+.toggle-label::after{
+  content:'';position:absolute;width:18px;height:18px;border-radius:50%;
+  background:white;top:3px;left:3px;transition:transform 0.2s;
+  box-shadow:0 1px 4px rgba(0,0,0,0.2);
+}
+.toggle-input:checked + .toggle-label{background:#3b82f6}
+.toggle-input:checked + .toggle-label::after{transform:translateX(20px)}
+.radio-opt:has(input:checked){
+  background:rgba(59,130,246,0.06);border-color:rgba(59,130,246,0.3)!important;
+}
+</style>
+
+{% endblock %}
+{% block scripts %}
+<script>
+function runCleaning(){
+  const btn = document.getElementById('cleanBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div> Cleaning...';
+
+  const fd = new FormData(document.getElementById('cleanForm'));
+
+  // checkboxes need manual handling
+  ['remove_duplicates','encode','normalize'].forEach(k => {
+    if(!fd.has(k)) fd.set(k, 'off');
+  });
+
+  const sc = document.getElementById('statusContent');
+  sc.innerHTML = `<div style="text-align:center;padding:16px 0">
+    <div class="spinner" style="margin:0 auto 12px;border-color:rgba(59,130,246,0.3);border-top-color:#3b82f6;width:28px;height:28px"></div>
+    <div style="font-size:13px;color:#1e40af;font-weight:600">Running cleaning pipeline...</div>
+    <div style="font-size:11px;color:#94a3b8;margin-top:4px">Using vectorized operations</div>
+  </div>`;
+
+  fetch('/clean', {method:'POST', body:fd})
+    .then(r=>r.json())
+    .then(data => {
+      btn.disabled = false;
+      btn.innerHTML = '<i class="fas fa-broom"></i> Run Cleaning Pipeline';
+      if(data.success){
+        const reportHtml = data.report.map(r =>
+          `<div style="display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid rgba(148,163,184,0.1)">
+            <i class="fas fa-check-circle" style="color:#22c55e;margin-top:2px;flex-shrink:0;font-size:11px"></i>
+            <span style="font-size:12px;color:#374151">${r}</span>
+          </div>`
+        ).join('');
+        sc.innerHTML = `
+          <div style="display:flex;gap:12px;margin-bottom:14px">
+            <div style="flex:1;text-align:center;padding:12px;background:rgba(34,197,94,0.06);border-radius:8px;border:1px solid rgba(34,197,94,0.15)">
+              <div style="font-size:20px;font-weight:700;color:#15803d">${data.rows}</div>
+              <div style="font-size:10px;color:#64748b">Rows</div>
+            </div>
+            <div style="flex:1;text-align:center;padding:12px;background:rgba(59,130,246,0.06);border-radius:8px;border:1px solid rgba(59,130,246,0.15)">
+              <div style="font-size:20px;font-weight:700;color:#1e40af">${data.cols}</div>
+              <div style="font-size:10px;color:#64748b">Columns</div>
+            </div>
+          </div>
+          <div style="font-size:12px;font-weight:600;color:#374151;margin-bottom:8px">Cleaning Report:</div>
+          ${reportHtml}`;
+        document.getElementById('nextCard').style.display='block';
+      } else {
+        sc.innerHTML = `<div style="color:#ef4444;font-size:12px;padding:12px;background:rgba(239,68,68,0.06);border-radius:8px">
+          <i class="fas fa-exclamation-circle"></i> ${data.error}</div>`;
+      }
+    }).catch(err => {
+      btn.disabled=false;
+      btn.innerHTML='<i class="fas fa-broom"></i> Run Cleaning Pipeline';
+      sc.innerHTML=`<div style="color:#ef4444;font-size:12px">${err}</div>`;
+    });
+}
+</script>
+{% endblock %}

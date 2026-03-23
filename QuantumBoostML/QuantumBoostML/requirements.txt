@@ -1,0 +1,12 @@
+flask>=2.3.0
+werkzeug>=2.3.0
+pandas>=1.5.0
+numpy>=1.23.0
+scikit-learn>=1.2.0
+reportlab>=3.6.0
+matplotlib>=3.6.0
+seaborn>=0.12.0
+openpyxl>=3.0.10
+Pillow>=9.0.0
+# Optional – system will use GradientBoostingClassifier if not available:
+# xgboost>=1.7.0

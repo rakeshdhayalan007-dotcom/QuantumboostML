@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>QuantumBoostML – Login</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500;600&display=swap');
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{
+  font-family:'DM Sans',system-ui,-apple-system,'Segoe UI',sans-serif;
+  min-height:100vh;background:#050d1a;
+  display:flex;align-items:center;justify-content:center;
+  overflow:hidden;position:relative;
+}
+.bg-orbs{position:fixed;inset:0;pointer-events:none;z-index:0}
+.orb{position:absolute;border-radius:50%;filter:blur(90px);opacity:0.22;animation:floatorb 8s ease-in-out infinite}
+.orb1{width:520px;height:520px;background:radial-gradient(circle,#1e40af,transparent);top:-130px;left:-130px}
+.orb2{width:420px;height:420px;background:radial-gradient(circle,#06b6d4,transparent);bottom:-120px;right:-80px;animation-delay:3s}
+.orb3{width:300px;height:300px;background:radial-gradient(circle,#7c3aed,transparent);top:45%;left:48%;animation-delay:5.5s}
+@keyframes floatorb{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-28px) scale(1.06)}}
+.grid-bg{
+  position:fixed;inset:0;z-index:0;
+  background-image:linear-gradient(rgba(59,130,246,0.05) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(59,130,246,0.05) 1px,transparent 1px);
+  background-size:55px 55px;
+}
+.login-wrapper{position:relative;z-index:10;width:100%;max-width:460px;padding:18px}
+.login-card{
+  background:rgba(255,255,255,0.055);
+  backdrop-filter:blur(28px);-webkit-backdrop-filter:blur(28px);
+  border:1px solid rgba(255,255,255,0.11);border-radius:24px;padding:38px 36px;
+  box-shadow:0 32px 80px rgba(0,0,0,0.55),inset 0 1px 0 rgba(255,255,255,0.1);
+  animation:cardIn 0.55s cubic-bezier(0.34,1.56,0.64,1) both;
+}
+@keyframes cardIn{from{opacity:0;transform:translateY(28px) scale(0.96)}to{opacity:1;transform:none}}
+.brand{text-align:center;margin-bottom:28px}
+.brand-icon{
+  width:62px;height:62px;border-radius:18px;
+  background:linear-gradient(135deg,#1e40af,#06b6d4);
+  display:inline-flex;align-items:center;justify-content:center;
+  font-size:27px;font-weight:900;color:white;
+  font-family:'Syne',system-ui,sans-serif;
+  box-shadow:0 8px 28px rgba(59,130,246,0.45);margin-bottom:14px;
+}
+.brand-name{font-family:'Syne',system-ui,sans-serif;font-size:21px;font-weight:800;color:white;letter-spacing:-0.3px}
+.brand-sub{font-size:11.5px;color:rgba(148,163,184,0.75);margin-top:4px}
+.login-title{font-family:'Syne',system-ui,sans-serif;font-size:15px;font-weight:700;color:rgba(255,255,255,0.88);margin-bottom:5px}
+.login-desc{font-size:12px;color:rgba(148,163,184,0.65);margin-bottom:24px}
+.form-group{margin-bottom:16px}
+.form-label{display:block;font-size:10.5px;font-weight:700;letter-spacing:0.7px;color:rgba(148,163,184,0.75);margin-bottom:6px;text-transform:uppercase}
+.input-wrap{position:relative}
+.form-input{
+  width:100%;padding:13px 46px 13px 15px;
+  border:1.5px solid rgba(255,255,255,0.1);border-radius:12px;
+  background:rgba(255,255,255,0.07);color:white;font-size:14px;font-family:inherit;
+  outline:none;transition:all 0.2s;
+}
+.form-input::placeholder{color:rgba(100,116,139,0.6)}
+.form-input:focus{border-color:rgba(59,130,246,0.65);background:rgba(59,130,246,0.09);box-shadow:0 0 0 3px rgba(59,130,246,0.18)}
+.input-icon{position:absolute;right:14px;top:50%;transform:translateY(-50%);color:rgba(148,163,184,0.45);font-size:14px;pointer-events:none}
+.toggle-pw{
+  position:absolute;right:13px;top:50%;transform:translateY(-50%);
+  background:none;border:none;color:rgba(148,163,184,0.5);cursor:pointer;font-size:16px;padding:3px;transition:color 0.2s;line-height:1;
+}
+.toggle-pw:hover{color:rgba(200,210,225,0.9)}
+.btn-login{
+  width:100%;padding:14px;border:none;border-radius:12px;
+  background:linear-gradient(135deg,#1e3a8a 0%,#2563eb 50%,#06b6d4 100%);
+  background-size:200%;background-position:0%;
+  color:white;font-size:14px;font-weight:700;
+  font-family:'Syne',system-ui,sans-serif;letter-spacing:0.3px;
+  cursor:pointer;transition:all 0.35s;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  box-shadow:0 6px 22px rgba(59,130,246,0.38);margin-top:22px;
+}
+.btn-login:hover{background-position:100%;transform:translateY(-1px);box-shadow:0 10px 30px rgba(59,130,246,0.52)}
+.divider{display:flex;align-items:center;gap:12px;margin:20px 0 16px}
+.divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(255,255,255,0.08)}
+.divider span{font-size:10.5px;color:rgba(148,163,184,0.4);white-space:nowrap;text-transform:uppercase;letter-spacing:0.5px}
+.face-btn{
+  width:100%;padding:12px;border:1.5px solid rgba(255,255,255,0.1);
+  border-radius:12px;background:transparent;color:rgba(148,163,184,0.8);
+  font-size:13px;font-weight:500;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  transition:all 0.2s;font-family:inherit;
+}
+.face-btn:hover{background:rgba(255,255,255,0.06);border-color:rgba(255,255,255,0.2);color:white}
+/* Demo credentials box */
+.demo-hint{
+  margin-top:20px;padding:14px 16px;
+  background:rgba(59,130,246,0.10);
+  border:1px solid rgba(59,130,246,0.22);
+  border-radius:12px;
+}
+.demo-hint-title{
+  font-size:11px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;
+  color:rgba(148,163,184,0.7);text-align:center;margin-bottom:10px;
+}
+.demo-creds{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cred-badge{
+  padding:7px 14px;border-radius:20px;
+  background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.13);
+  font-size:12px;color:rgba(220,230,245,0.9);font-weight:600;cursor:pointer;
+  transition:all 0.2s;display:flex;align-items:center;gap:7px;font-family:inherit;
+}
+.cred-badge:hover{background:rgba(59,130,246,0.28);border-color:rgba(59,130,246,0.5);color:white;transform:translateY(-1px)}
+.cred-badge:active{transform:translateY(0)}
+.cred-icon{font-size:13px}
+.autofill-note{font-size:10.5px;color:rgba(100,116,139,0.7);text-align:center;margin-top:8px}
+/* Flash error */
+.flash-msg{
+  padding:10px 14px;border-radius:10px;font-size:12px;font-weight:500;
+  display:flex;align-items:center;gap:8px;margin-bottom:14px;
+  background:rgba(239,68,68,0.14);color:#fca5a5;border:1px solid rgba(239,68,68,0.22);
+}
+/* Camera modal */
+.modal-overlay{
+  position:fixed;inset:0;background:rgba(0,0,0,0.78);z-index:200;
+  display:none;align-items:center;justify-content:center;
+}
+.modal-overlay.open{display:flex}
+.modal{
+  background:rgba(10,18,35,0.97);border:1px solid rgba(255,255,255,0.1);
+  border-radius:20px;padding:28px;max-width:400px;width:92%;
+  box-shadow:0 30px 80px rgba(0,0,0,0.7);
+  animation:slideUp 0.3s ease both;
+}
+@keyframes slideUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+.modal-title{font-family:'Syne',system-ui,sans-serif;font-size:16px;font-weight:700;color:white;margin-bottom:4px}
+.modal-sub{font-size:12px;color:rgba(148,163,184,0.6);margin-bottom:16px}
+#videoWrap{
+  width:100%;border-radius:12px;overflow:hidden;background:#000011;
+  border:2px solid rgba(59,130,246,0.3);position:relative;
+  aspect-ratio:4/3;display:flex;align-items:center;justify-content:center;min-height:180px;
+}
+#cameraVideo{width:100%;height:100%;object-fit:cover;border-radius:10px;display:none;transform:scaleX(-1)}
+#cameraPlaceholder{
+  display:flex;flex-direction:column;align-items:center;gap:12px;
+  color:rgba(148,163,184,0.5);font-size:13px;text-align:center;padding:20px;
+}
+.cam-emoji{font-size:40px;opacity:0.4}
+.scan-ring{
+  width:72px;height:72px;border-radius:50%;
+  border:3px solid rgba(59,130,246,0.25);
+  border-top-color:#3b82f6;
+  animation:spin 1s linear infinite;display:none;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.modal-actions{display:flex;gap:10px;margin-top:14px}
+.btn-modal{
+  flex:1;padding:11px;border-radius:10px;font-size:13px;font-weight:600;
+  cursor:pointer;border:none;font-family:inherit;transition:all 0.2s;
+}
+.btn-cam-start{background:linear-gradient(135deg,#1e40af,#3b82f6);color:white}
+.btn-cam-start:hover{box-shadow:0 4px 14px rgba(59,130,246,0.4);transform:translateY(-1px)}
+.btn-cam-start:disabled{opacity:0.6;transform:none;cursor:wait}
+.btn-cam-close{background:rgba(255,255,255,0.07);color:rgba(148,163,184,0.8);border:1px solid rgba(255,255,255,0.1)}
+.btn-cam-close:hover{background:rgba(255,255,255,0.13);color:white}
+#camStatus{font-size:11.5px;margin-top:10px;text-align:center;min-height:18px;color:rgba(148,163,184,0.65);line-height:1.5}
+.s-ok{color:#4ade80}
+.s-err{color:#f87171}
+/* spinner inside button */
+.btn-spinner{width:14px;height:14px;border:2px solid rgba(255,255,255,0.3);border-top-color:white;border-radius:50%;animation:spin 0.7s linear infinite;display:inline-block}
+</style>
+</head>
+<body>
+
+<div class="bg-orbs">
+  <div class="orb orb1"></div>
+  <div class="orb orb2"></div>
+  <div class="orb orb3"></div>
+</div>
+<div class="grid-bg"></div>
+
+<!-- ── Camera Modal ─────────────────────────────────────────────────────── -->
+<div class="modal-overlay" id="cameraModal">
+  <div class="modal">
+    <div class="modal-title">&#128247; Face ID Login</div>
+    <div class="modal-sub">Allow camera access when prompted by your browser</div>
+    <div id="videoWrap">
+      <div id="cameraPlaceholder">
+        <div class="scan-ring" id="scanRing"></div>
+        <div class="cam-emoji" id="camEmoji">&#128247;</div>
+        <span id="camHint">Click <strong style="color:rgba(200,210,230,0.8)">"Start Camera"</strong> below</span>
+      </div>
+      <video id="cameraVideo" autoplay playsinline muted></video>
+    </div>
+    <div id="camStatus"></div>
+    <div class="modal-actions">
+      <button class="btn-modal btn-cam-start" id="startCamBtn" onclick="startCamera()">
+        &#128247; Start Camera
+      </button>
+      <button class="btn-modal btn-cam-close" onclick="closeCamera()">&#10005; Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Login Card ───────────────────────────────────────────────────────── -->
+<div class="login-wrapper">
+  <div class="login-card">
+
+    <div class="brand">
+      <div class="brand-icon">Q</div>
+      <div class="brand-name">QuantumBoostML</div>
+      <div class="brand-sub">AI-Based Healthcare Risk Prediction System</div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+    {% for cat, msg in messages %}
+    <div class="flash-msg">&#9888; {{ msg }}</div>
+    {% endfor %}
+    {% endwith %}
+
+    <div class="login-title">Hospital Admin Access</div>
+    <div class="login-desc">Secure login for authorized medical staff only</div>
+
+    <form method="POST" action="{{ url_for('login') }}" id="loginForm">
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        <div class="input-wrap">
+          <input class="form-input" type="text" name="username" id="usernameField"
+                 placeholder="Enter your username" required autocomplete="username"/>
+          <span class="input-icon">&#128100;</span>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="input-wrap">
+          <input class="form-input" type="password" name="password" id="pwField"
+                 placeholder="Enter your password" required autocomplete="current-password"/>
+          <button type="button" class="toggle-pw" onclick="togglePw()" id="eyeBtn" title="Show/Hide password">
+            &#128065;
+          </button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn-login" id="loginBtn">
+        &#128737; &nbsp;Secure Login
+      </button>
+    </form>
+
+    <div class="divider"><span>or use</span></div>
+
+    <button class="face-btn" onclick="openCamera()">
+      &#128247; &nbsp;Continue with Face ID (Camera)
+    </button>
+
+    <!-- Demo credentials – always visible, clickable to auto-fill -->
+    <div class="demo-hint">
+      <div class="demo-hint-title">&#128273; Demo Credentials — click to auto-fill</div>
+      <div class="demo-creds">
+        <button class="cred-badge" onclick="fillCreds('admin','admin123')">
+          <span class="cred-icon">&#128100;</span> admin / admin123
+        </button>
+        <button class="cred-badge" onclick="fillCreds('doctor','doctor123')">
+          <span class="cred-icon">&#128084;</span> doctor / doctor123
+        </button>
+      </div>
+      <div class="autofill-note">Clicking auto-fills the form instantly</div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+/* ── Toggle password ─────────────────────────────────────────────────── */
+let pwVisible = false;
+function togglePw(){
+  pwVisible = !pwVisible;
+  document.getElementById('pwField').type = pwVisible ? 'text' : 'password';
+  document.getElementById('eyeBtn').textContent = pwVisible ? '\uD83D\uDE48' : '\uD83D\uDC41';
+}
+
+/* ── Auto-fill credentials ───────────────────────────────────────────── */
+function fillCreds(user, pass){
+  const uf = document.getElementById('usernameField');
+  const pf = document.getElementById('pwField');
+  uf.value = user;
+  pf.value = pass;
+  // Brief green flash on both fields
+  [uf, pf].forEach(el => {
+    el.style.borderColor = '#4ade80';
+    el.style.background  = 'rgba(34,197,94,0.10)';
+    el.style.transition  = 'all 0.15s';
+  });
+  setTimeout(() => {
+    [uf, pf].forEach(el => {
+      el.style.borderColor = '';
+      el.style.background  = '';
+    });
+  }, 1000);
+}
+
+/* ── Login button spinner on submit ─────────────────────────────────── */
+document.getElementById('loginForm').addEventListener('submit', function(){
+  const btn = document.getElementById('loginBtn');
+  btn.innerHTML = '<span class="btn-spinner"></span>&nbsp; Signing in...';
+  btn.disabled = true;
+});
+
+/* ── Camera / Face ID ────────────────────────────────────────────────── */
+let mediaStream = null;
+
+function openCamera(){
+  document.getElementById('cameraModal').classList.add('open');
+  setCamStatus('');
+}
+
+function closeCamera(){
+  stopStream();
+  document.getElementById('cameraModal').classList.remove('open');
+}
+
+function stopStream(){
+  if(mediaStream){
+    mediaStream.getTracks().forEach(t => t.stop());
+    mediaStream = null;
+  }
+  const vid = document.getElementById('cameraVideo');
+  vid.srcObject = null;
+  vid.style.display = 'none';
+  document.getElementById('cameraPlaceholder').style.display = 'flex';
+  document.getElementById('scanRing').style.display = 'none';
+  document.getElementById('camEmoji').style.display = 'block';
+  document.getElementById('camHint').innerHTML = 'Click <strong style="color:rgba(200,210,230,0.8)">"Start Camera"</strong> below';
+  document.getElementById('startCamBtn').textContent = '\uD83D\uDCF7 Start Camera';
+  document.getElementById('startCamBtn').disabled = false;
+}
+
+async function startCamera(){
+  const btn = document.getElementById('startCamBtn');
+
+  // Second click stops the camera
+  if(mediaStream){
+    stopStream();
+    setCamStatus('Camera stopped.');
+    return;
+  }
+
+  btn.innerHTML = '<span class="btn-spinner"></span>&nbsp; Starting...';
+  btn.disabled = true;
+  setCamStatus('Requesting camera permission...');
+
+  document.getElementById('scanRing').style.display  = 'block';
+  document.getElementById('camEmoji').style.display  = 'none';
+  document.getElementById('camHint').textContent     = 'Waiting for permission...';
+
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    document.getElementById('scanRing').style.display = 'none';
+    document.getElementById('camEmoji').style.display = 'block';
+    document.getElementById('camHint').textContent    = 'Not supported';
+    btn.textContent = '\uD83D\uDCF7 Start Camera';
+    btn.disabled = false;
+    setCamStatus('Camera API not supported in this browser. Try Chrome or Edge.', true);
+    return;
+  }
+
+  try {
+    mediaStream = await navigator.mediaDevices.getUserMedia({
+      video:{ width:{ideal:640}, height:{ideal:480}, facingMode:'user' },
+      audio: false
+    });
+
+    const vid = document.getElementById('cameraVideo');
+    vid.srcObject = mediaStream;
+    vid.style.display = 'block';
+    document.getElementById('cameraPlaceholder').style.display = 'none';
+
+    btn.textContent = '\u23F9 Stop Camera';
+    btn.disabled = false;
+    setCamStatus('Camera active. Scanning face... (demo: auto-login in 3s)', false, true);
+
+    // Demo: simulate face recognition after 3 seconds
+    setTimeout(() => {
+      if(!mediaStream) return;
+      setCamStatus('Face recognized! Logging in...', false, true);
+      setTimeout(() => {
+        closeCamera();
+        fillCreds('admin', 'admin123');
+        setTimeout(() => document.getElementById('loginForm').submit(), 300);
+      }, 1200);
+    }, 3000);
+
+  } catch(err) {
+    document.getElementById('scanRing').style.display = 'none';
+    document.getElementById('camEmoji').style.display = 'block';
+    document.getElementById('camHint').textContent    = 'Access denied';
+    btn.textContent  = '\uD83D\uDCF7 Start Camera';
+    btn.disabled = false;
+
+    let msg = '';
+    switch(err.name){
+      case 'NotAllowedError':
+      case 'PermissionDeniedError':
+        msg = 'Permission denied. Click the camera icon in your browser address bar and allow access, then try again.';
+        break;
+      case 'NotFoundError':
+      case 'DevicesNotFoundError':
+        msg = 'No camera found on this device.';
+        break;
+      case 'NotReadableError':
+      case 'TrackStartError':
+        msg = 'Camera is being used by another app. Close it and try again.';
+        break;
+      default:
+        msg = 'Error: ' + err.message;
+    }
+    setCamStatus(msg, true);
+  }
+}
+
+function setCamStatus(msg, isErr=false, isOk=false){
+  const el = document.getElementById('camStatus');
+  el.textContent = msg;
+  el.className = isErr ? 's-err' : (isOk ? 's-ok' : '');
+}
+
+// Close modal when clicking the dark overlay
+document.getElementById('cameraModal').addEventListener('click', function(e){
+  if(e.target === this) closeCamera();
+});
+// Close on Escape key
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape') closeCamera();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,187 @@
+{% extends "base.html" %}
+{% block title %}Upload Data – QuantumBoostML{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Upload Patient Dataset</div>
+      <div class="page-subtitle">Supports CSV and Excel files up to 100MB</div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="align-items:start">
+    <div class="card">
+      <div class="card-title"><i class="fas fa-cloud-upload-alt"></i> Upload File</div>
+      <div id="dropZone" onclick="document.getElementById('fileInput').click()">
+        <div class="drop-icon"><i class="fas fa-file-csv"></i></div>
+        <div class="drop-title">Drag & Drop your dataset here</div>
+        <div class="drop-sub">or click to browse files</div>
+        <div class="drop-formats">
+          <span class="badge badge-blue">CSV</span>
+          <span class="badge badge-cyan">XLSX</span>
+          <span class="badge badge-blue">XLS</span>
+        </div>
+      </div>
+      <input type="file" id="fileInput" accept=".csv,.xlsx,.xls" style="display:none" onchange="handleFile(this.files[0])"/>
+
+      <div id="fileInfo" style="display:none;margin-top:16px;padding:14px;border-radius:10px;background:rgba(34,197,94,0.06);border:1px solid rgba(34,197,94,0.2)">
+        <div style="display:flex;align-items:center;gap:10px">
+          <i class="fas fa-file-alt" style="color:#22c55e;font-size:18px"></i>
+          <div style="flex:1">
+            <div id="fileName" style="font-weight:600;font-size:13px;color:#0f172a"></div>
+            <div id="fileSize" style="font-size:11px;color:#64748b"></div>
+          </div>
+          <button onclick="clearFile()" style="background:none;border:none;color:#94a3b8;cursor:pointer;font-size:14px"><i class="fas fa-times"></i></button>
+        </div>
+      </div>
+
+      <div id="uploadProgress" style="display:none;margin-top:12px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:4px">
+          <span style="font-size:11px;color:#64748b">Uploading...</span>
+          <span id="uploadPct" style="font-size:11px;color:#1e40af;font-weight:600">0%</span>
+        </div>
+        <div class="progress"><div class="progress-bar" id="uploadBar" style="width:0%"></div></div>
+      </div>
+
+      <button id="uploadBtn" class="btn btn-primary w-full mt-4" onclick="uploadFile()" disabled>
+        <i class="fas fa-upload"></i> Upload & Validate
+      </button>
+
+      <div id="uploadResult" style="display:none;margin-top:14px"></div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-info-circle"></i> Data Requirements</div>
+        <div style="display:flex;flex-direction:column;gap:8px">
+          {% for tip in [
+            ('check-circle','green','Include a Patient ID column (any name with "ID")'),
+            ('check-circle','green','Target column should contain risk/disease labels'),
+            ('check-circle','green','Numeric and categorical columns both supported'),
+            ('check-circle','green','First row must be column headers'),
+            ('exclamation-triangle','yellow','Avoid completely empty columns (>90% missing)'),
+            ('exclamation-triangle','yellow','No special characters in column names recommended'),
+          ] %}
+          <div style="display:flex;gap:10px;align-items:flex-start">
+            <i class="fas fa-{{ tip[0] }}" style="color:{% if tip[1]=='green' %}#22c55e{% else %}#f59e0b{% endif %};margin-top:2px;flex-shrink:0;font-size:12px"></i>
+            <span style="font-size:12px;color:#475569">{{ tip[2] }}</span>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><i class="fas fa-table"></i> Sample Dataset Format</div>
+        <div class="table-wrap">
+          <table class="data-table" style="font-size:11px">
+            <thead><tr><th>Patient_ID</th><th>Age</th><th>BMI</th><th>BP</th><th>Risk</th></tr></thead>
+            <tbody>
+              <tr><td>P001</td><td>45</td><td>27.3</td><td>120</td><td>Low</td></tr>
+              <tr><td>P002</td><td>62</td><td>34.1</td><td>145</td><td>High</td></tr>
+              <tr><td>P003</td><td>38</td><td>22.8</td><td>115</td><td>Low</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card" style="background:rgba(59,130,246,0.04)">
+        <div class="card-title"><i class="fas fa-lightbulb"></i> Next Steps After Upload</div>
+        <div style="font-size:12px;color:#475569;line-height:2">
+          1️⃣ Inspect the dataset summary<br>
+          2️⃣ Configure and run cleaning<br>
+          3️⃣ Train the QuantumBoost model<br>
+          4️⃣ Enter Patient ID for prediction
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+#dropZone{
+  border:2px dashed rgba(59,130,246,0.3);border-radius:14px;
+  padding:48px 20px;text-align:center;cursor:pointer;
+  transition:all 0.2s;background:rgba(59,130,246,0.02);
+}
+#dropZone:hover,#dropZone.drag-over{
+  border-color:#3b82f6;background:rgba(59,130,246,0.06);
+}
+.drop-icon{font-size:40px;color:#3b82f6;opacity:0.5;margin-bottom:14px}
+.drop-title{font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#1e3a8a;margin-bottom:6px}
+.drop-sub{font-size:13px;color:#94a3b8;margin-bottom:14px}
+.drop-formats{display:flex;justify-content:center;gap:8px}
+</style>
+
+{% endblock %}
+{% block scripts %}
+<script>
+let selectedFile = null;
+
+function handleFile(file){
+  if(!file) return;
+  selectedFile = file;
+  document.getElementById('fileName').textContent = file.name;
+  document.getElementById('fileSize').textContent = formatSize(file.size);
+  document.getElementById('fileInfo').style.display='block';
+  document.getElementById('uploadBtn').disabled = false;
+}
+function clearFile(){
+  selectedFile = null;
+  document.getElementById('fileInput').value='';
+  document.getElementById('fileInfo').style.display='none';
+  document.getElementById('uploadBtn').disabled = true;
+  document.getElementById('uploadResult').style.display='none';
+}
+function formatSize(bytes){
+  if(bytes<1024) return bytes+'B';
+  if(bytes<1048576) return (bytes/1024).toFixed(1)+'KB';
+  return (bytes/1048576).toFixed(1)+'MB';
+}
+
+// Drag and drop
+const dz = document.getElementById('dropZone');
+dz.addEventListener('dragover', e=>{e.preventDefault();dz.classList.add('drag-over')});
+dz.addEventListener('dragleave', ()=>dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e=>{
+  e.preventDefault();dz.classList.remove('drag-over');
+  if(e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+});
+
+function uploadFile(){
+  if(!selectedFile) return;
+  const fd = new FormData();
+  fd.append('file', selectedFile);
+
+  document.getElementById('uploadProgress').style.display='block';
+  document.getElementById('uploadBtn').disabled=true;
+  document.getElementById('uploadBtn').innerHTML='<div class="spinner"></div> Uploading...';
+
+  const xhr = new XMLHttpRequest();
+  xhr.upload.onprogress = e=>{
+    if(e.lengthComputable){
+      const pct = Math.round(e.loaded/e.total*100);
+      document.getElementById('uploadBar').style.width=pct+'%';
+      document.getElementById('uploadPct').textContent=pct+'%';
+    }
+  };
+  xhr.onload = ()=>{
+    const res = JSON.parse(xhr.responseText);
+    document.getElementById('uploadProgress').style.display='none';
+    document.getElementById('uploadBtn').innerHTML='<i class="fas fa-upload"></i> Upload & Validate';
+    const result = document.getElementById('uploadResult');
+    result.style.display='block';
+    if(res.success){
+      result.innerHTML=`<div style="padding:12px 16px;border-radius:10px;background:rgba(34,197,94,0.08);border:1px solid rgba(34,197,94,0.2);font-size:13px;color:#15803d;display:flex;align-items:center;gap:10px">
+        <i class="fas fa-check-circle"></i><div><strong>Upload successful!</strong><br><span style="font-size:11px">File "${res.filename}" is ready for inspection.</span></div>
+        <a href="/inspect" class="btn btn-success btn-sm" style="margin-left:auto">Inspect →</a></div>`;
+    } else {
+      result.innerHTML=`<div style="padding:12px 16px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(239,68,68,0.2);font-size:13px;color:#b91c1c;display:flex;align-items:center;gap:10px">
+        <i class="fas fa-exclamation-circle"></i>${res.error}</div>`;
+      document.getElementById('uploadBtn').disabled=false;
+    }
+  };
+  xhr.open('POST','/upload');
+  xhr.send(fd);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,204 @@
+{% extends "base.html" %}
+{% block title %}Predict Risk – QuantumBoostML{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Patient Risk Prediction</div>
+      <div class="page-subtitle">Enter Patient ID to fetch data and generate AI-powered risk assessment</div>
+    </div>
+  </div>
+
+  {% if not model_ready %}
+  <div class="card" style="text-align:center;padding:48px">
+    <i class="fas fa-brain" style="font-size:40px;color:#f59e0b;margin-bottom:16px"></i>
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#1e3a8a;margin-bottom:8px">Model Not Trained</div>
+    <p style="font-size:13px;color:#64748b;margin-bottom:20px">Please train the AI model before making predictions.</p>
+    <a href="{{ url_for('train') }}" class="btn btn-primary">Train Model Now</a>
+  </div>
+  {% else %}
+
+  <div class="grid grid-2" style="align-items:start">
+    <!-- Search panel -->
+    <div style="display:flex;flex-direction:column;gap:16px">
+      <div class="card">
+        <div class="card-title"><i class="fas fa-search"></i> Patient Lookup</div>
+        <p style="font-size:12px;color:#64748b;margin-bottom:14px">Enter the patient ID to instantly fetch their record from the database and run risk prediction.</p>
+        <div style="display:flex;gap:10px">
+          <input class="form-control" type="text" id="patientIdInput" placeholder="Enter Patient ID (e.g. P001, 1042...)" style="flex:1"/>
+          <button onclick="predictPatient()" id="predictBtn" class="btn btn-primary">
+            <i class="fas fa-search"></i> Predict
+          </button>
+        </div>
+        <div id="searchError" style="display:none;margin-top:10px;padding:10px 14px;border-radius:8px;background:rgba(239,68,68,0.08);color:#b91c1c;font-size:12px;border:1px solid rgba(239,68,68,0.2)">
+          <i class="fas fa-exclamation-circle"></i> <span id="searchErrorMsg"></span>
+        </div>
+      </div>
+
+      <div class="card" id="patientCard" style="display:none">
+        <div class="card-title"><i class="fas fa-id-card"></i> Patient Record</div>
+        <div id="patientDetails"></div>
+      </div>
+    </div>
+
+    <!-- Result panel -->
+    <div id="resultPanel" style="display:none">
+      <div class="card" id="riskCard">
+        <div id="riskHeader"></div>
+        <div id="riskBody"></div>
+      </div>
+    </div>
+
+    <div id="placeholderPanel">
+      <div class="card" style="text-align:center;padding:40px;border:2px dashed rgba(148,163,184,0.2)">
+        <i class="fas fa-heartbeat" style="font-size:40px;color:rgba(59,130,246,0.2);margin-bottom:14px"></i>
+        <div style="font-size:13px;color:#94a3b8">Prediction results will appear here after search</div>
+      </div>
+    </div>
+  </div>
+
+  {% endif %}
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('patientIdInput')?.addEventListener('keydown', e => {
+  if(e.key === 'Enter') predictPatient();
+});
+
+function predictPatient(){
+  const pid = document.getElementById('patientIdInput').value.trim();
+  if(!pid){ showError('Please enter a Patient ID.'); return; }
+  hideError();
+
+  const btn = document.getElementById('predictBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<div class="spinner"></div>';
+
+  fetch('/predict', {
+    method:'POST',
+    body: new URLSearchParams({patient_id: pid}),
+    headers:{'Content-Type':'application/x-www-form-urlencoded'}
+  })
+  .then(r=>r.json())
+  .then(data => {
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fas fa-search"></i> Predict';
+    if(data.success){
+      showPatient(data.patient);
+      showPrediction(data.prediction);
+    } else {
+      showError(data.error);
+    }
+  }).catch(e => {
+    btn.disabled=false;
+    btn.innerHTML='<i class="fas fa-search"></i> Predict';
+    showError('Request failed: ' + e);
+  });
+}
+
+function showError(msg){
+  document.getElementById('searchError').style.display='block';
+  document.getElementById('searchErrorMsg').textContent = msg;
+}
+function hideError(){ document.getElementById('searchError').style.display='none'; }
+
+function showPatient(p){
+  const card = document.getElementById('patientCard');
+  card.style.display = 'block';
+  const entries = Object.entries(p).slice(0,12);
+  const html = entries.map(([k,v]) =>
+    `<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(148,163,184,0.08);font-size:12px">
+      <span style="color:#64748b;font-weight:500">${k.replace(/_/g,' ')}</span>
+      <span style="color:#0f172a;font-weight:600">${typeof v==='number'?v.toFixed(3):v}</span>
+    </div>`
+  ).join('');
+  document.getElementById('patientDetails').innerHTML = html;
+}
+
+function showPrediction(pred){
+  document.getElementById('placeholderPanel').style.display='none';
+  document.getElementById('resultPanel').style.display='block';
+
+  const colors = {High:'#ef4444', Medium:'#f59e0b', Low:'#22c55e'};
+  const bgs = {High:'rgba(239,68,68,0.06)', Medium:'rgba(245,158,11,0.06)', Low:'rgba(34,197,94,0.06)'};
+  const borders = {High:'rgba(239,68,68,0.2)', Medium:'rgba(245,158,11,0.2)', Low:'rgba(34,197,94,0.2)'};
+  const icons = {High:'exclamation-triangle', Medium:'exclamation-circle', Low:'check-circle'};
+  const rl = pred.risk_level;
+
+  const rh = document.getElementById('riskHeader');
+  rh.innerHTML = `
+    <div style="padding:20px;border-radius:12px;background:${bgs[rl]};border:1.5px solid ${borders[rl]};margin-bottom:18px;text-align:center">
+      <i class="fas fa-${icons[rl]}" style="font-size:28px;color:${colors[rl]};margin-bottom:8px;display:block"></i>
+      <div style="font-family:'Syne',sans-serif;font-size:22px;font-weight:800;color:${colors[rl]}">
+        ${rl.toUpperCase()} RISK
+      </div>
+      <div style="font-size:13px;color:#64748b;margin-top:4px">
+        Confidence: <strong style="color:${colors[rl]}">${pred.confidence}%</strong>
+      </div>
+      <div style="margin-top:12px;height:8px;background:rgba(148,163,184,0.2);border-radius:4px;overflow:hidden">
+        <div style="height:100%;width:${pred.confidence}%;background:${colors[rl]};border-radius:4px;transition:width 1s ease"></div>
+      </div>
+    </div>`;
+
+  const rb = document.getElementById('riskBody');
+
+  // Probabilities
+  const probHtml = Object.entries(pred.probabilities||{}).map(([label,pct]) =>
+    `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px">
+      <span style="font-size:11px;width:70px;color:#374151;flex-shrink:0">${label}</span>
+      <div style="flex:1;height:6px;background:#e5e7eb;border-radius:3px;overflow:hidden">
+        <div style="height:100%;width:${pct}%;background:linear-gradient(90deg,#1e40af,#3b82f6);border-radius:3px"></div>
+      </div>
+      <span style="font-size:11px;width:40px;text-align:right;color:#64748b">${pct}%</span>
+    </div>`
+  ).join('');
+
+  // Top reasons
+  const reasonHtml = (pred.top_reasons||[]).map((r,i) =>
+    `<div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:8px;background:rgba(148,163,184,0.05);margin-bottom:6px">
+      <span style="font-size:11px;font-weight:700;color:#1e40af;width:16px;text-align:center">${i+1}</span>
+      <div style="flex:1">
+        <div style="font-size:12px;font-weight:600;color:#1e3a8a">${r.feature}</div>
+        <div style="font-size:10px;color:#94a3b8">Value: ${r.value}</div>
+      </div>
+      <span style="font-size:11px;font-weight:700;color:#3b82f6">${r.importance}%</span>
+    </div>`
+  ).join('');
+
+  // Diet recs
+  const dietHtml = (pred.diet_recommendations||[]).map(d =>
+    `<div style="font-size:12px;color:#374151;padding:5px 0;border-bottom:1px solid rgba(148,163,184,0.08);display:flex;gap:6px;align-items:flex-start">
+      <i class="fas fa-leaf" style="color:#22c55e;margin-top:2px;flex-shrink:0;font-size:10px"></i>${d}
+    </div>`
+  ).join('');
+
+  rb.innerHTML = `
+    <div style="margin-bottom:16px">
+      <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px">Class Probabilities</div>
+      ${probHtml}
+    </div>
+    <div style="margin-bottom:16px">
+      <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px">
+        <i class="fas fa-exclamation-circle" style="color:#f59e0b"></i> Top Risk Factors
+      </div>
+      ${reasonHtml}
+    </div>
+    <div style="margin-bottom:18px">
+      <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px">
+        <i class="fas fa-utensils" style="color:#22c55e"></i> Diet Recommendations
+      </div>
+      ${dietHtml}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <a href="/report" class="btn btn-primary btn-sm flex-1" style="justify-content:center">
+        <i class="fas fa-file-medical"></i> View Report
+      </a>
+      <a href="/download_report" class="btn btn-success btn-sm flex-1" style="justify-content:center">
+        <i class="fas fa-download"></i> Download PDF
+      </a>
+    </div>`;
+}
+</script>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Visualize – QuantumBoostML{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Data Visualization</div>
+      <div class="page-subtitle">Charts generated from sampled dataset (up to 500 rows)</div>
+    </div>
+  </div>
+
+  {% if not charts and not feat_chart %}
+  <div class="card" style="text-align:center;padding:48px">
+    <i class="fas fa-chart-bar" style="font-size:40px;color:rgba(59,130,246,0.3);margin-bottom:16px"></i>
+    <div style="font-family:'Syne',sans-serif;font-size:16px;font-weight:700;color:#1e3a8a;margin-bottom:8px">No Data Available</div>
+    <p style="font-size:13px;color:#64748b;margin-bottom:20px">Please upload and clean a dataset first to generate visualizations.</p>
+    <a href="{{ url_for('upload') }}" class="btn btn-primary">Upload Dataset</a>
+  </div>
+  {% else %}
+
+  <div class="grid grid-2">
+    {% if charts.bar %}
+    <div class="card">
+      <div class="card-title"><i class="fas fa-chart-bar"></i> Feature Distribution (Bar)</div>
+      <img src="{{ charts.bar }}" alt="Bar Chart" style="width:100%;border-radius:10px"/>
+    </div>
+    {% endif %}
+
+    {% if charts.pie %}
+    <div class="card">
+      <div class="card-title"><i class="fas fa-chart-pie"></i> Value Distribution (Pie)</div>
+      <img src="{{ charts.pie }}" alt="Pie Chart" style="width:100%;border-radius:10px"/>
+    </div>
+    {% endif %}
+
+    {% if charts.line %}
+    <div class="card">
+      <div class="card-title"><i class="fas fa-chart-line"></i> Feature Trend (Line)</div>
+      <img src="{{ charts.line }}" alt="Line Chart" style="width:100%;border-radius:10px"/>
+    </div>
+    {% endif %}
+
+    {% if charts.heatmap %}
+    <div class="card">
+      <div class="card-title"><i class="fas fa-th"></i> Correlation Heatmap</div>
+      <img src="{{ charts.heatmap }}" alt="Heatmap" style="width:100%;border-radius:10px"/>
+    </div>
+    {% endif %}
+  </div>
+
+  {% if feat_chart %}
+  <div class="card mt-6">
+    <div class="card-title"><i class="fas fa-star"></i> Feature Importance (Random Forest)</div>
+    <img src="{{ feat_chart }}" alt="Feature Importance" style="max-width:600px;width:100%;border-radius:10px"/>
+  </div>
+  {% endif %}
+
+  <div class="card mt-6" style="background:rgba(59,130,246,0.03)">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#1e3a8a">Generate Patient Report</div>
+        <div style="font-size:12px;color:#64748b;margin-top:2px">Search for a patient and download a complete PDF report</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <a href="{{ url_for('predict') }}" class="btn btn-primary btn-sm">
+          <i class="fas fa-robot"></i> Run Prediction
+        </a>
+        <a href="{{ url_for('report') }}" class="btn btn-outline btn-sm">
+          <i class="fas fa-file-medical"></i> View Report
+        </a>
+      </div>
+    </div>
+  </div>
+
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}Inspect Data – QuantumBoostML{% endblock %}
+{% block content %}
+<div class="main-content">
+  <div class="page-header">
+    <div>
+      <div class="page-title">Data Inspection</div>
+      <div class="page-subtitle">Fast dataset summary using first 1,000 rows sampling</div>
+    </div>
+    <a href="{{ url_for('clean') }}" class="btn btn-primary">
+      <i class="fas fa-broom"></i> Proceed to Clean
+    </a>
+  </div>
+
+  <div class="grid grid-4 mb-4">
+    <div class="stat-card">
+      <div class="stat-icon blue"><i class="fas fa-table"></i></div>
+      <div><div class="stat-label">Total Rows</div><div class="stat-value">{{ info.total_rows | default(0) }}</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon cyan"><i class="fas fa-columns"></i></div>
+      <div><div class="stat-label">Columns</div><div class="stat-value">{{ info.total_cols | default(0) }}</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon yellow"><i class="fas fa-question-circle"></i></div>
+      <div><div class="stat-label">Missing Values</div><div class="stat-value">{{ info.total_missing | default(0) }}</div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon {% if info.duplicate_rows > 0 %}yellow{% else %}green{% endif %}"><i class="fas fa-copy"></i></div>
+      <div><div class="stat-label">Duplicate Rows</div><div class="stat-value">{{ info.duplicate_rows | default(0) }}</div></div>
+    </div>
+  </div>
+
+  <div class="grid grid-2" style="align-items:start">
+    <!-- Column details -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-list"></i> Column Analysis</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Column</th><th>Type</th><th>Missing</th><th>%</th><th>Unique</th></tr>
+          </thead>
+          <tbody>
+          {% for col in info.columns_info %}
+            <tr>
+              <td><strong style="font-size:11px">{{ col.name[:20] }}</strong></td>
+              <td><span class="badge {% if 'float' in col.dtype or 'int' in col.dtype %}badge-blue{% else %}badge-cyan{% endif %}" style="font-size:10px">{{ col.dtype[:8] }}</span></td>
+              <td>
+                {% if col.missing > 0 %}
+                  <span style="color:#f59e0b;font-weight:600">{{ col.missing }}</span>
+                {% else %}
+                  <span style="color:#22c55e">0</span>
+                {% endif %}
+              </td>
+              <td>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <div style="width:40px;height:4px;border-radius:2px;background:#e5e7eb;overflow:hidden">
+                    <div style="height:100%;width:{{ [col.missing_pct,100]|min }}%;background:{% if col.missing_pct>20 %}#ef4444{% elif col.missing_pct>5 %}#f59e0b{% else %}#22c55e{% endif %}"></div>
+                  </div>
+                  <span style="font-size:10px;color:#64748b">{{ col.missing_pct }}%</span>
+                </div>
+              </td>
+              <td style="font-size:11px;color:#64748b">{{ col.unique }}</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Data preview -->
+    <div class="card">
+      <div class="card-title"><i class="fas fa-eye"></i> Data Preview (First 10 Rows)</div>
+      <div class="table-wrap">
+        <table class="data-table" style="font-size:10px">
+          <thead>
+            <tr>
+              {% for col in info.column_names[:8] %}
+              <th>{{ col[:12] }}</th>
+              {% endfor %}
+            </tr>
+          </thead>
+          <tbody>
+          {% for row in info.preview %}
+            <tr>
+              {% for col in info.column_names[:8] %}
+              <td>{{ row[col] | default('—') | string | truncate(12, true, '…') }}</td>
+              {% endfor %}
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      {% if info.total_cols > 8 %}
+      <p style="font-size:11px;color:#94a3b8;margin-top:8px">Showing 8 of {{ info.total_cols }} columns</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card mt-6" style="background:linear-gradient(135deg,rgba(30,64,175,0.04),rgba(6,182,212,0.04));border-color:rgba(59,130,246,0.15)">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-size:14px;font-weight:700;color:#1e3a8a">Ready to Clean?</div>
+        <div style="font-size:12px;color:#64748b;margin-top:2px">
+          {% if info.total_missing > 0 or info.duplicate_rows > 0 %}
+            Found <strong style="color:#f59e0b">{{ info.total_missing }} missing values</strong> and
+            <strong style="color:#f59e0b">{{ info.duplicate_rows }} duplicates</strong> — cleaning recommended.
+          {% else %}
+            Dataset looks clean! You can still run the cleaning pipeline to normalize and encode.
+          {% endif %}
+        </div>
+      </div>
+      <a href="{{ url_for('clean') }}" class="btn btn-primary">
+        <i class="fas fa-broom"></i> Clean Dataset
+      </a>
+    </div>
+  </div>
+</div>
+{% endblock %}

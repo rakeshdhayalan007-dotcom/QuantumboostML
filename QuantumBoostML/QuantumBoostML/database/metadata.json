@@ -1,0 +1,1 @@
+{"columns": ["age", "sex", "bmi", "children", "smoker", "region", "charges"], "dtypes": {"age": "float64", "sex": "int64", "bmi": "float64", "children": "float64", "smoker": "int64", "region": "int64", "charges": "float64"}, "id_col": null, "row_count": 1337, "table_name": "patients"}
